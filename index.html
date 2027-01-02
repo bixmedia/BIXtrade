@@ -7,599 +7,545 @@
 <title>ERNAZAR ALAKOZ</title>
 <style>
 * { box-sizing: border-box; }
-
 body {
   margin: 0;
-  background: #102b46;
-  color: white;
+  background: #101c32;
   font-family: Arial, sans-serif;
-  text-align: center;
+  overflow: hidden;
 }
-
-h1 {
-  margin: 12px 0 4px;
-  color: #ffd34e;
-  font-size: 27px;
-}
-
-p { margin: 7px; }
-
 #gameBox {
-  width: 96%;
-  max-width: 800px;
-  margin: 12px auto;
+  width: 100%;
+  max-width: 900px;
+  margin: auto;
+  position: relative;
 }
-
 canvas {
   width: 100%;
   display: block;
   background: #8bdcff;
-  border: 4px solid #f6c84b;
-  border-radius: 10px;
-  touch-action: none;
-}
-
-button {
-  margin: 8px;
-  padding: 13px 25px;
-  border: 0;
-  border-radius: 9px;
-  background: #f6c84b;
-  color: #17304b;
-  font-size: 18px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-#info { color: #fff0a8; }
-#scoreText {
-  color: #ffd34e;
-  font-size: 20px;
-  font-weight: bold;
+  touch-action: manipulation;
 }
 </style>
 </head>
-
 <body>
-
-<h1>ERNAZAR ALAKOZ</h1>
-<p id="info">NUKUS QALASINDAǴI SAYAXAT</p>
-
 <div id="gameBox">
-<canvas id="game" width="800" height="400"></canvas>
+<canvas id="game" width="800" height="450"></canvas>
 </div>
-
-<p id="scoreText">UPAY: 0 | TIYIN: 0</p>
-
-<button id="jumpButton">SEKIRIW</button>
-<button id="restartButton">QAYTA BASLAW</button>
-
-<p>SPACE yamasa ekranǵa basıń!</p>
 
 <script>
 var canvas = document.getElementById("game");
 var ctx = canvas.getContext("2d");
 
-// SOUND SYSTEM
-var audio = null;
-
-function playSound(type) {
-  try {
-    var AudioContext =
-      window.AudioContext || window.webkitAudioContext;
-
-    if (!AudioContext) return;
-
-    if (!audio) {
-      audio = new AudioContext();
-    }
-
-    if (audio.state === "suspended") {
-      audio.resume();
-    }
-
-    var osc = audio.createOscillator();
-    var gain = audio.createGain();
-
-    osc.connect(gain);
-    gain.connect(audio.destination);
-
-    var now = audio.currentTime;
-
-    if (type === "jump") {
-      osc.frequency.setValueAtTime(280, now);
-      osc.frequency.linearRampToValueAtTime(650, now + 0.15);
-    }
-
-    if (type === "coin") {
-      osc.frequency.setValueAtTime(700, now);
-      osc.frequency.linearRampToValueAtTime(1100, now + 0.12);
-    }
-
-    if (type === "hit") {
-      osc.frequency.setValueAtTime(180, now);
-      osc.frequency.linearRampToValueAtTime(65, now + 0.3);
-    }
-
-    osc.type = "sine";
-
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-
-    osc.start(now);
-    osc.stop(now + 0.3);
-
-  } catch (e) {
-    // Game continues without sound
-  }
-}
-
-// GAME SETTINGS
-var ground = 330;
+var state = "menu";
+var score = 0;
+var bestScore = Number(localStorage.getItem("ernazarBestScore")) || 0;
+var speed = 4;
+var frame = 0;
+var coins = [];
+var obstacles = [];
+var sparks = [];
 
 var player = {
-  x: 90,
-  y: 260,
+  x: 120,
+  y: 320,
   w: 48,
-  h: 70,
+  h: 75,
   vy: 0,
   jumping: false
 };
 
-var obstacles = [];
-var coins = [];
-var sparks = [];
+var audioContext = null;
 
-var score = 0;
-var money = 0;
-var speed = 5;
-var frame = 0;
-var gameOver = false;
-var running = false;
+function sound(type) {
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioContext) audioContext = new AC();
+    if (audioContext.state === "suspended") audioContext.resume();
 
-// BACKGROUND
-function drawBackground() {
-  var sky = ctx.createLinearGradient(0, 0, 0, 400);
-  sky.addColorStop(0, "#58bce9");
-  sky.addColorStop(1, "#d8f4ff");
+    var osc = audioContext.createOscillator();
+    var gain = audioContext.createGain();
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
 
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 800, 400);
-
-  // Sun
-  ctx.fillStyle = "#ffe36a";
-  ctx.beginPath();
-  ctx.arc(690, 65, 38, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Buildings
-  ctx.fillStyle = "#e7b87d";
-  ctx.fillRect(420, 180, 110, 150);
-
-  ctx.fillStyle = "#d58b57";
-  ctx.fillRect(540, 205, 90, 125);
-
-  ctx.fillStyle = "#f1d09a";
-  ctx.fillRect(640, 165, 110, 165);
-
-  ctx.fillStyle = "#79533c";
-
-  var i;
-  for (i = 0; i < 4; i++) {
-    ctx.fillRect(435 + i * 23, 200, 12, 20);
-    ctx.fillRect(555 + i * 18, 225, 10, 18);
-    ctx.fillRect(655 + i * 23, 185, 12, 20);
-  }
-
-  // Ground
-  ctx.fillStyle = "#d5a45c";
-  ctx.fillRect(0, ground, 800, 70);
-
-  ctx.fillStyle = "#5b8c46";
-  ctx.fillRect(0, ground, 800, 9);
-
-  // Road
-  ctx.fillStyle = "#555b61";
-  ctx.fillRect(0, 350, 800, 50);
-
-  ctx.fillStyle = "#fff3c4";
-  for (i = 0; i < 8; i++) {
-    ctx.fillRect(i * 120 + 10, 372, 55, 5);
-  }
-
-  // NUKUS sign
-  ctx.fillStyle = "#167b50";
-  ctx.fillRect(20, 105, 145, 48);
-
-  ctx.strokeStyle = "#ffe17b";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(20, 105, 145, 48);
-
-  ctx.fillStyle = "white";
-  ctx.font = "bold 23px Arial";
-  ctx.fillText("NUKUS", 48, 137);
+    var now = audioContext.currentTime;
+    if (type === "coin") {
+      osc.frequency.setValueAtTime(750, now);
+      osc.frequency.exponentialRampToValueAtTime(1300, now + 0.12);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    } else if (type === "jump") {
+      osc.frequency.setValueAtTime(260, now);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.15);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    } else {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.3);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    }
+  } catch(e) {}
 }
 
-// HERO
+function roundedRect(x,y,w,h,r,color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  ctx.fill();
+}
+
+function drawBackground() {
+  var sky = ctx.createLinearGradient(0,0,0,450);
+  sky.addColorStop(0,"#49b9f5");
+  sky.addColorStop(1,"#e0f8ff");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0,0,800,450);
+
+  // Sun
+  ctx.fillStyle = "#ffe77a";
+  ctx.beginPath();
+  ctx.arc(680,75,38,0,Math.PI*2);
+  ctx.fill();
+
+  // Clouds
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  drawCloud(120,75);
+  drawCloud(410,105);
+  drawCloud(590,155);
+
+  // Distant city
+  ctx.fillStyle = "#d5c8ae";
+  ctx.fillRect(0,245,800,95);
+
+  // Buildings of Nukus
+  drawBuilding(15,185,110,155,"#e9c99c");
+  drawBuilding(145,210,100,130,"#f2d9ae");
+  drawBuilding(265,170,125,170,"#d9b78c");
+  drawBuilding(420,205,105,135,"#edcfaa");
+  drawBuilding(550,175,120,165,"#d8bd9b");
+  drawBuilding(690,215,100,125,"#efdbb7");
+
+  // City sign
+  roundedRect(290,125,220,43,8,"#176b55");
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 25px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("NÓKIS",400,155);
+
+  // Road
+  ctx.fillStyle = "#454b56";
+  ctx.fillRect(0,340,800,110);
+  ctx.fillStyle = "#f6d76a";
+  for (var i=0;i<9;i++) {
+    ctx.fillRect(i*110+frame%110,390,55,6);
+  }
+  ctx.fillStyle = "#777f89";
+  ctx.fillRect(0,340,800,7);
+}
+
+function drawCloud(x,y) {
+  ctx.beginPath();
+  ctx.arc(x,y,19,0,Math.PI*2);
+  ctx.arc(x+22,y-10,25,0,Math.PI*2);
+  ctx.arc(x+48,y,19,0,Math.PI*2);
+  ctx.fill();
+}
+
+function drawBuilding(x,y,w,h,color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x,y,w,h);
+  ctx.fillStyle = "#b78e65";
+  ctx.fillRect(x-4,y-8,w+8,10);
+
+  for (var a=0;a<3;a++) {
+    for (var b=0;b<3;b++) {
+      ctx.fillStyle = "#78b6d2";
+      ctx.fillRect(x+12+b*28,y+18+a*34,15,20);
+      ctx.strokeStyle = "#fff1d6";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x+12+b*28,y+18+a*34,15,20);
+    }
+  }
+}
+
 function drawPlayer() {
   var x = player.x;
   var y = player.y;
+  var run = Math.sin(frame*0.3)*8;
 
-  var step = Math.floor(frame / 5) % 2;
-
-  // Landing dust
-  if (!player.jumping && frame % 8 < 4) {
-    ctx.fillStyle = "rgba(255,255,255,0.65)";
-    ctx.beginPath();
-    ctx.arc(x + 3, y + 67, 5, 0, Math.PI * 2);
-    ctx.arc(x + 45, y + 67, 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Legs
-  ctx.fillStyle = "#263b57";
-
-  if (player.jumping) {
-    ctx.fillRect(x + 10, y + 52, 12, 15);
-    ctx.fillRect(x + 27, y + 52, 12, 15);
-  } else if (step === 0) {
-    ctx.fillRect(x + 8, y + 52, 12, 15);
-    ctx.fillRect(x + 29, y + 48, 12, 19);
-  } else {
-    ctx.fillRect(x + 8, y + 48, 12, 19);
-    ctx.fillRect(x + 29, y + 52, 12, 15);
-  }
-
-  // Boots
-  ctx.fillStyle = "#43251c";
-  ctx.fillRect(x + 5, y + 64, 21, 7);
-  ctx.fillRect(x + 24, y + 64, 21, 7);
-
-  ctx.fillStyle = "#e9bd55";
-  ctx.fillRect(x + 8, y + 65, 12, 2);
-  ctx.fillRect(x + 27, y + 65, 12, 2);
-
-  // Arms
-  ctx.fillStyle = "#c9895d";
-
-  if (player.jumping) {
-    ctx.fillRect(x + 2, y + 20, 8, 23);
-    ctx.fillRect(x + 38, y + 20, 8, 23);
-  } else if (step === 0) {
-    ctx.fillRect(x + 2, y + 25, 8, 23);
-    ctx.fillRect(x + 38, y + 32, 8, 23);
-  } else {
-    ctx.fillRect(x + 2, y + 32, 8, 23);
-    ctx.fillRect(x + 38, y + 25, 8, 23);
-  }
-
-  // Hands
-  ctx.fillStyle = "#e0a477";
-  ctx.fillRect(x + 1, y + 47, 10, 8);
-  ctx.fillRect(x + 37, y + 47, 10, 8);
-
-  // Chapan
-  ctx.fillStyle = "#a91f32";
-  ctx.fillRect(x + 8, y + 23, 32, 34);
-
-  // Golden ornaments
-  ctx.fillStyle = "#f4cf57";
-  ctx.fillRect(x + 21, y + 24, 5, 32);
-  ctx.fillRect(x + 12, y + 25, 24, 3);
-  ctx.fillRect(x + 10, y + 53, 28, 3);
-
-  ctx.fillRect(x + 12, y + 34, 6, 3);
-  ctx.fillRect(x + 30, y + 34, 6, 3);
-  ctx.fillRect(x + 12, y + 42, 6, 3);
-  ctx.fillRect(x + 30, y + 42, 6, 3);
-
-  // Face
-  ctx.fillStyle = "#c9895d";
-  ctx.fillRect(x + 18, y + 20, 14, 8);
-  ctx.fillRect(x + 13, y + 7, 23, 20);
-
-  // Hair
-  ctx.fillStyle = "#29201c";
-  ctx.fillRect(x + 12, y + 8, 4, 14);
-  ctx.fillRect(x + 33, y + 8, 4, 14);
-
-  // Eyes
-  ctx.fillStyle = "#171717";
-  ctx.fillRect(x + 19, y + 15, 3, 3);
-  ctx.fillRect(x + 29, y + 15, 3, 3);
-
-  // Smile
-  ctx.fillStyle = "#743a2b";
-  ctx.fillRect(x + 22, y + 22, 7, 2);
-
-  // Traditional headwear
-  ctx.fillStyle = "#176b4a";
-  ctx.fillRect(x + 9, y + 3, 30, 8);
-  ctx.fillRect(x + 14, y - 5, 20, 9);
-
-  // Hat ornaments
-  ctx.fillStyle = "#f4cf57";
-  ctx.fillRect(x + 14, y + 5, 20, 3);
-  ctx.fillRect(x + 21, y - 3, 6, 3);
-}
-
-// OBSTACLES
-function drawObstacle(o) {
-  ctx.fillStyle = "#8b4b27";
-  ctx.fillRect(o.x, o.y, o.w, o.h);
-
-  ctx.fillStyle = "#e9a34c";
-  ctx.fillRect(o.x + 5, o.y + 5, o.w - 10, 7);
-}
-
-// COINS
-function drawCoin(c) {
-  var pulse = Math.sin(frame * 0.15) * 2;
-
-  ctx.shadowColor = "#ffd700";
-  ctx.shadowBlur = 15;
-
-  ctx.fillStyle = "#ffc928";
+  // Shadow
+  ctx.fillStyle = "rgba(0,0,0,0.18)";
   ctx.beginPath();
-  ctx.arc(c.x, c.y, 11 + pulse, 0, Math.PI * 2);
+  ctx.ellipse(x+24,398,29,7,0,0,Math.PI*2);
   ctx.fill();
 
-  ctx.shadowBlur = 0;
+  // Legs
+  ctx.strokeStyle = "#263c57";
+  ctx.lineWidth = 8;
+  ctx.lineCap = "round";
 
-  ctx.strokeStyle = "#bd7810";
-  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x+18,y+56);
+  ctx.lineTo(x+15+run,y+72);
   ctx.stroke();
 
-  ctx.fillStyle = "#fff2a0";
-  ctx.fillRect(c.x - 2, c.y - 6, 4, 12);
+  ctx.beginPath();
+  ctx.moveTo(x+31,y+56);
+  ctx.lineTo(x+33-run,y+72);
+  ctx.stroke();
+
+  // Shoes
+  ctx.strokeStyle = "#33251e";
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(x+15+run,y+73);
+  ctx.lineTo(x+7+run,y+73);
+  ctx.moveTo(x+33-run,y+73);
+  ctx.lineTo(x+42-run,y+73);
+  ctx.stroke();
+
+  // Body / chapan
+  ctx.fillStyle = "#b72d35";
+  ctx.beginPath();
+  ctx.moveTo(x+10,y+24);
+  ctx.lineTo(x+38,y+24);
+  ctx.lineTo(x+44,y+61);
+  ctx.lineTo(x+5,y+61);
+  ctx.closePath();
+  ctx.fill();
+
+  // Chapan decoration
+  ctx.strokeStyle = "#f5ce54";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x+24,y+25);
+  ctx.lineTo(x+24,y+59);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#ffe38a";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x+10,y+33,28,6);
+
+  // Arms
+  ctx.strokeStyle = "#e9ae76";
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(x+10,y+30);
+  ctx.lineTo(x+2,y+43+run);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(x+38,y+30);
+  ctx.lineTo(x+46,y+42-run);
+  ctx.stroke();
+
+  // Head
+  ctx.fillStyle = "#d99a68";
+  ctx.beginPath();
+  ctx.arc(x+24,y+14,15,0,Math.PI*2);
+  ctx.fill();
+
+  // Hat
+  ctx.fillStyle = "#18724b";
+  ctx.beginPath();
+  ctx.ellipse(x+24,y+4,18,9,0,Math.PI,Math.PI*2);
+  ctx.fill();
+  ctx.fillRect(x+10,y+2,28,5);
+
+  ctx.fillStyle = "#f7d45c";
+  ctx.fillRect(x+20,y-3,8,4);
+
+  // Face
+  ctx.fillStyle = "#252525";
+  ctx.beginPath();
+  ctx.arc(x+19,y+13,2,0,Math.PI*2);
+  ctx.arc(x+29,y+13,2,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#703e29";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x+24,y+17,5,0.2,Math.PI-0.2);
+  ctx.stroke();
 }
 
-// GOLDEN SPARKS
-function createSparks(x, y) {
-  var i;
+function drawCoin(c) {
+  var pulse = Math.sin(frame*0.15)*2;
+  ctx.shadowColor = "#ffd700";
+  ctx.shadowBlur = 15;
+  ctx.fillStyle = "#ffcf22";
+  ctx.beginPath();
+  ctx.arc(c.x,c.y,11+pulse,0,Math.PI*2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#b97809";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = "#fff4a8";
+  ctx.font = "bold 15px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("$",c.x,c.y+5);
+}
 
-  for (i = 0; i < 12; i++) {
-    var angle = Math.random() * Math.PI * 2;
-    var power = 2 + Math.random() * 4;
-
+function createSparks(x,y) {
+  for (var i=0;i<12;i++) {
     sparks.push({
-      x: x,
-      y: y,
-      vx: Math.cos(angle) * power,
-      vy: Math.sin(angle) * power,
-      life: 25,
-      maxLife: 25,
-      size: 3 + Math.random() * 4
+      x:x,y:y,
+      vx:(Math.random()-0.5)*7,
+      vy:(Math.random()-0.5)*7,
+      life:25,
+      size:2+Math.random()*4
     });
   }
 }
 
 function updateSparks() {
-  var i;
-
-  for (i = sparks.length - 1; i >= 0; i--) {
-    var p = sparks[i];
-
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vy += 0.08;
-    p.life--;
-
-    ctx.globalAlpha = p.life / p.maxLife;
-    ctx.fillStyle = "#ffd700";
-
-    ctx.shadowColor = "#ffb900";
-    ctx.shadowBlur = 12;
-
+  for (var i=sparks.length-1;i>=0;i--) {
+    var s=sparks[i];
+    s.x+=s.vx;
+    s.y+=s.vy;
+    s.vy+=0.12;
+    s.life--;
+    ctx.globalAlpha=Math.max(0,s.life/25);
+    ctx.fillStyle="#ffe64d";
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.arc(s.x,s.y,s.size,0,Math.PI*2);
     ctx.fill();
-
-    ctx.shadowBlur = 0;
-
-    if (p.life <= 0) {
-      sparks.splice(i, 1);
-    }
+    ctx.globalAlpha=1;
+    if (s.life<=0) sparks.splice(i,1);
   }
-
-  ctx.globalAlpha = 1;
 }
 
-// JUMP
+function drawObstacle(o) {
+  roundedRect(o.x,365,o.w,35,6,"#7b3e20");
+  ctx.fillStyle="#a85b2d";
+  ctx.fillRect(o.x+5,370,o.w-10,8);
+  ctx.fillStyle="#f6d18a";
+  ctx.fillRect(o.x+10,382,5,5);
+}
+
+function startGame() {
+  state="playing";
+  score=0;
+  speed=4;
+  frame=0;
+  coins=[];
+  obstacles=[];
+  sparks=[];
+  player.y=320;
+  player.vy=0;
+  player.jumping=false;
+  sound("jump");
+}
+
 function jump() {
-  if (gameOver) {
-    resetGame();
-    return;
-  }
-
-  if (!player.jumping) {
-    player.vy = -13;
-    player.jumping = true;
-    playSound("jump");
+  if (state==="playing" && !player.jumping) {
+    player.vy=-13;
+    player.jumping=true;
+    sound("jump");
   }
 }
 
-// RESET
-function resetGame() {
-  player.y = 260;
-  player.vy = 0;
-  player.jumping = false;
-
-  obstacles = [];
-  coins = [];
-  sparks = [];
-
-  score = 0;
-  money = 0;
-  speed = 5;
-  frame = 0;
-
-  gameOver = false;
-  running = true;
-
-  draw();
-  loop();
+function gameOver() {
+  state="over";
+  sound("hit");
+  if (score>bestScore) {
+    bestScore=score;
+    localStorage.setItem("ernazarBestScore",bestScore);
+  }
 }
 
-// COLLISION
-function hit(a, b) {
-  return a.x < b.x + b.w &&
-         a.x + a.w > b.x &&
-         a.y < b.y + b.h &&
-         a.y + a.h > b.y;
-}
-
-// UPDATE GAME
-function update() {
+function updateGame() {
   frame++;
   score++;
+  speed=4+Math.min(score/500,4);
 
-  // New obstacles
-  if (frame % 95 === 0) {
-    obstacles.push({
-      x: 820,
-      y: 298,
-      w: 34,
-      h: 32
-    });
+  player.y+=player.vy;
+  player.vy+=0.65;
+
+  if (player.y>=320) {
+    player.y=320;
+    player.vy=0;
+    player.jumping=false;
   }
 
-  // New coins
-  if (frame % 75 === 0) {
-    coins.push({
-      x: 820,
-      y: 245 - Math.floor(Math.random() * 45),
-      w: 22,
-      h: 22
-    });
+  if (frame%85===0) {
+    obstacles.push({x:820,w:35+Math.random()*15});
   }
 
-  // Gravity
-  player.vy += 0.65;
-  player.y += player.vy;
-
-  if (player.y > 260) {
-    player.y = 260;
-    player.vy = 0;
-    player.jumping = false;
+  if (frame%65===0) {
+    coins.push({x:830,y:270-Math.random()*70});
   }
 
-  var i;
+  for (var i=obstacles.length-1;i>=0;i--) {
+    var o=obstacles[i];
+    o.x-=speed;
 
-  // Obstacles
-  for (i = obstacles.length - 1; i >= 0; i--) {
-    obstacles[i].x -= speed;
-
-    if (hit(player, obstacles[i])) {
-      gameOver = true;
-      running = false;
-      playSound("hit");
+    if (player.x+player.w-7>o.x &&
+        player.x+7<o.x+o.w &&
+        player.y+player.h>365) {
+      gameOver();
+      return;
     }
 
-    if (obstacles[i].x < -50) {
-      obstacles.splice(i, 1);
-    }
+    if (o.x<-60) obstacles.splice(i,1);
   }
 
-  // Coins
-  for (i = coins.length - 1; i >= 0; i--) {
-    coins[i].x -= speed;
+  for (var j=coins.length-1;j>=0;j--) {
+    var c=coins[j];
+    c.x-=speed;
 
-    if (hit(player, coins[i])) {
-      money++;
+    var dx=(player.x+24)-c.x;
+    var dy=(player.y+35)-c.y;
 
-      createSparks(coins[i].x, coins[i].y);
-      playSound("coin");
-
-      coins.splice(i, 1);
-
-    } else if (coins[i].x < -30) {
-      coins.splice(i, 1);
+    if (Math.sqrt(dx*dx+dy*dy)<32) {
+      score+=25;
+      createSparks(c.x,c.y);
+      sound("coin");
+      coins.splice(j,1);
+    } else if (c.x<-30) {
+      coins.splice(j,1);
     }
-  }
-
-  // Difficulty
-  if (frame % 500 === 0 && speed < 10) {
-    speed += 0.5;
   }
 }
 
-// DRAW GAME
-function draw() {
+function drawButton(x,y,w,h,label,color) {
+  roundedRect(x+3,y+5,w,h,15,"rgba(0,0,0,0.25)");
+  roundedRect(x,y,w,h,15,color);
+  ctx.strokeStyle="#fff3bb";
+  ctx.lineWidth=3;
+  ctx.strokeRect(x+2,y+2,w-4,h-4);
+  ctx.fillStyle="#ffffff";
+  ctx.font="bold 27px Arial";
+  ctx.textAlign="center";
+  ctx.fillText(label,x+w/2,y+h/2+9);
+}
+
+function drawMenu() {
   drawBackground();
 
-  var i;
+  ctx.fillStyle="rgba(12,38,68,0.72)";
+  roundedRect(155,35,490,335,25,"rgba(12,38,68,0.78)");
 
-  for (i = 0; i < coins.length; i++) {
-    drawCoin(coins[i]);
-  }
+  ctx.textAlign="center";
+  ctx.fillStyle="#ffdf59";
+  ctx.font="bold 43px Arial";
+  ctx.fillText("ERNAZAR ALAKOZ",400,105);
 
-  for (i = 0; i < obstacles.length; i++) {
-    drawObstacle(obstacles[i]);
-  }
+  ctx.fillStyle="#ffffff";
+  ctx.font="bold 21px Arial";
+  ctx.fillText("NÓKISTIŃ BATIRI MENEN SAYAXAT",400,145);
 
   drawPlayer();
 
+  drawButton(280,245,240,65,"OYNAW","#168b53");
+
+  ctx.fillStyle="#ffffff";
+  ctx.font="bold 19px Arial";
+  ctx.fillText("EŃ JAQSI NÁTIYJE: "+bestScore,400,345);
+}
+
+function drawGame() {
+  drawBackground();
+
+  for (var i=0;i<coins.length;i++) drawCoin(coins[i]);
+  for (var j=0;j<obstacles.length;j++) drawObstacle(obstacles[j]);
+
+  drawPlayer();
   updateSparks();
 
-  document.getElementById("scoreText").innerHTML =
-    "UPAY: " + Math.floor(score / 10) +
-    " | TIYIN: " + money;
+  ctx.fillStyle="#ffffff";
+  ctx.font="bold 23px Arial";
+  ctx.textAlign="left";
+  ctx.fillText("UPAY: "+score,22,35);
+  ctx.fillText("TIYIN: "+Math.floor(score/25),22,65);
+}
 
-  if (gameOver) {
-    ctx.fillStyle = "rgba(0,0,0,0.65)";
-    ctx.fillRect(0, 0, 800, 400);
+function drawGameOver() {
+  drawBackground();
+  drawPlayer();
 
-    ctx.fillStyle = "#ffd34e";
-    ctx.font = "bold 42px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("OYIN TAMAM!", 400, 180);
+  ctx.fillStyle="rgba(8,20,40,0.78)";
+  roundedRect(170,65,460,310,25,"rgba(8,20,40,0.82)");
 
-    ctx.font = "bold 23px Arial";
-    ctx.fillStyle = "white";
-    ctx.fillText("QAYTA BASLAW TUGMESIN BASIŃ", 400, 225);
+  ctx.textAlign="center";
+  ctx.fillStyle="#ffdf59";
+  ctx.font="bold 42px Arial";
+  ctx.fillText("OYIN TAMAM!",400,135);
 
-    ctx.textAlign = "left";
+  ctx.fillStyle="#ffffff";
+  ctx.font="bold 24px Arial";
+  ctx.fillText("UPAY: "+score,400,190);
+  ctx.fillText("EŃ JAQSI: "+bestScore,400,230);
+
+  drawButton(265,270,270,65,"QAYTA OYNAW","#168b53");
+}
+
+function draw() {
+  if (state==="menu") {
+    drawMenu();
+  } else if (state==="playing") {
+    drawGame();
+  } else {
+    drawGameOver();
   }
 }
 
-// GAME LOOP
 function loop() {
-  if (!running) return;
-
-  update();
+  if (state==="playing") updateGame();
   draw();
-
-  if (running) {
-    requestAnimationFrame(loop);
-  }
+  requestAnimationFrame(loop);
 }
 
-// CONTROLS
-document.getElementById("jumpButton").onclick = jump;
-document.getElementById("restartButton").onclick = resetGame;
-
-document.addEventListener("keydown", function(e) {
-  if (e.keyCode === 32 || e.keyCode === 38) {
-    e.preventDefault();
+function handleAction(x,y) {
+  if (state==="menu") {
+    if (x>=250 && x<=550 && y>=230 && y<=330) {
+      startGame();
+    }
+  } else if (state==="over") {
+    if (x>=240 && x<=560 && y>=260 && y<=350) {
+      startGame();
+    }
+  } else if (state==="playing") {
     jump();
   }
+}
+
+canvas.addEventListener("click",function(e) {
+  var rect=canvas.getBoundingClientRect();
+  var x=(e.clientX-rect.left)*800/rect.width;
+  var y=(e.clientY-rect.top)*450/rect.height;
+  handleAction(x,y);
 });
 
-canvas.addEventListener("mousedown", function() {
-  jump();
-});
-
-canvas.addEventListener("touchstart", function(e) {
+canvas.addEventListener("touchstart",function(e) {
   e.preventDefault();
-  jump();
-}, false);
+  var rect=canvas.getBoundingClientRect();
+  var touch=e.touches[0];
+  var x=(touch.clientX-rect.left)*800/rect.width;
+  var y=(touch.clientY-rect.top)*450/rect.height;
+  handleAction(x,y);
+},{passive:false});
 
-// START
-running = true;
+document.addEventListener("keydown",function(e) {
+  if (e.code==="Space" || e.code==="ArrowUp") {
+    e.preventDefault();
+    if (state==="menu") startGame();
+    else if (state==="over") startGame();
+    else jump();
+  }
+});
+
 draw();
 loop();
-
 </script>
 </body>
 </html>
