@@ -7,6 +7,7 @@
 <title>ERNAZAR ALAKOZ</title>
 <style>
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
   background: #102b46;
@@ -14,17 +15,21 @@ body {
   font-family: Arial, sans-serif;
   text-align: center;
 }
+
 h1 {
   margin: 12px 0 4px;
   color: #ffd34e;
   font-size: 27px;
 }
-p { margin: 5px; }
+
+p { margin: 7px; }
+
 #gameBox {
   width: 96%;
   max-width: 800px;
   margin: 12px auto;
 }
+
 canvas {
   width: 100%;
   display: block;
@@ -33,6 +38,7 @@ canvas {
   border-radius: 10px;
   touch-action: none;
 }
+
 button {
   margin: 8px;
   padding: 13px 25px;
@@ -42,10 +48,18 @@ button {
   color: #17304b;
   font-size: 18px;
   font-weight: bold;
+  cursor: pointer;
 }
+
 #info { color: #fff0a8; }
+#scoreText {
+  color: #ffd34e;
+  font-size: 20px;
+  font-weight: bold;
+}
 </style>
 </head>
+
 <body>
 
 <h1>ERNAZAR ALAKOZ</h1>
@@ -56,15 +70,73 @@ button {
 </div>
 
 <p id="scoreText">UPAY: 0 | TIYIN: 0</p>
+
 <button id="jumpButton">SEKIRIW</button>
 <button id="restartButton">QAYTA BASLAW</button>
+
 <p>SPACE yamasa ekranǵa basıń!</p>
 
 <script>
 var canvas = document.getElementById("game");
 var ctx = canvas.getContext("2d");
 
+// SOUND SYSTEM
+var audio = null;
+
+function playSound(type) {
+  try {
+    var AudioContext =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContext) return;
+
+    if (!audio) {
+      audio = new AudioContext();
+    }
+
+    if (audio.state === "suspended") {
+      audio.resume();
+    }
+
+    var osc = audio.createOscillator();
+    var gain = audio.createGain();
+
+    osc.connect(gain);
+    gain.connect(audio.destination);
+
+    var now = audio.currentTime;
+
+    if (type === "jump") {
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.linearRampToValueAtTime(650, now + 0.15);
+    }
+
+    if (type === "coin") {
+      osc.frequency.setValueAtTime(700, now);
+      osc.frequency.linearRampToValueAtTime(1100, now + 0.12);
+    }
+
+    if (type === "hit") {
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.linearRampToValueAtTime(65, now + 0.3);
+    }
+
+    osc.type = "sine";
+
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+    osc.start(now);
+    osc.stop(now + 0.3);
+
+  } catch (e) {
+    // Game continues without sound
+  }
+}
+
+// GAME SETTINGS
 var ground = 330;
+
 var player = {
   x: 90,
   y: 260,
@@ -76,6 +148,8 @@ var player = {
 
 var obstacles = [];
 var coins = [];
+var sparks = [];
+
 var score = 0;
 var money = 0;
 var speed = 5;
@@ -83,27 +157,33 @@ var frame = 0;
 var gameOver = false;
 var running = false;
 
+// BACKGROUND
 function drawBackground() {
   var sky = ctx.createLinearGradient(0, 0, 0, 400);
   sky.addColorStop(0, "#58bce9");
   sky.addColorStop(1, "#d8f4ff");
+
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 800, 400);
 
+  // Sun
   ctx.fillStyle = "#ffe36a";
   ctx.beginPath();
   ctx.arc(690, 65, 38, 0, Math.PI * 2);
   ctx.fill();
 
-  // Nukus buildings
+  // Buildings
   ctx.fillStyle = "#e7b87d";
   ctx.fillRect(420, 180, 110, 150);
+
   ctx.fillStyle = "#d58b57";
   ctx.fillRect(540, 205, 90, 125);
+
   ctx.fillStyle = "#f1d09a";
   ctx.fillRect(640, 165, 110, 165);
 
   ctx.fillStyle = "#79533c";
+
   var i;
   for (i = 0; i < 4; i++) {
     ctx.fillRect(435 + i * 23, 200, 12, 20);
@@ -114,34 +194,40 @@ function drawBackground() {
   // Ground
   ctx.fillStyle = "#d5a45c";
   ctx.fillRect(0, ground, 800, 70);
+
   ctx.fillStyle = "#5b8c46";
   ctx.fillRect(0, ground, 800, 9);
 
   // Road
   ctx.fillStyle = "#555b61";
   ctx.fillRect(0, 350, 800, 50);
+
   ctx.fillStyle = "#fff3c4";
   for (i = 0; i < 8; i++) {
     ctx.fillRect(i * 120 + 10, 372, 55, 5);
   }
 
-  // Sign
+  // NUKUS sign
   ctx.fillStyle = "#167b50";
   ctx.fillRect(20, 105, 145, 48);
+
   ctx.strokeStyle = "#ffe17b";
   ctx.lineWidth = 3;
   ctx.strokeRect(20, 105, 145, 48);
+
   ctx.fillStyle = "white";
   ctx.font = "bold 23px Arial";
   ctx.fillText("NUKUS", 48, 137);
 }
 
-
+// HERO
 function drawPlayer() {
   var x = player.x;
   var y = player.y;
 
-  // Landing dust effect
+  var step = Math.floor(frame / 5) % 2;
+
+  // Landing dust
   if (!player.jumping && frame % 8 < 4) {
     ctx.fillStyle = "rgba(255,255,255,0.65)";
     ctx.beginPath();
@@ -150,14 +236,13 @@ function drawPlayer() {
     ctx.fill();
   }
 
-  // Animated running legs
-  var runStep = Math.floor(frame / 5) % 2;
+  // Legs
   ctx.fillStyle = "#263b57";
 
   if (player.jumping) {
     ctx.fillRect(x + 10, y + 52, 12, 15);
     ctx.fillRect(x + 27, y + 52, 12, 15);
-  } else if (runStep === 0) {
+  } else if (step === 0) {
     ctx.fillRect(x + 8, y + 52, 12, 15);
     ctx.fillRect(x + 29, y + 48, 12, 19);
   } else {
@@ -169,18 +254,18 @@ function drawPlayer() {
   ctx.fillStyle = "#43251c";
   ctx.fillRect(x + 5, y + 64, 21, 7);
   ctx.fillRect(x + 24, y + 64, 21, 7);
+
   ctx.fillStyle = "#e9bd55";
   ctx.fillRect(x + 8, y + 65, 12, 2);
   ctx.fillRect(x + 27, y + 65, 12, 2);
 
-  // Animated arms
-  var armStep = Math.floor(frame / 5) % 2;
+  // Arms
   ctx.fillStyle = "#c9895d";
 
   if (player.jumping) {
     ctx.fillRect(x + 2, y + 20, 8, 23);
     ctx.fillRect(x + 38, y + 20, 8, 23);
-  } else if (armStep === 0) {
+  } else if (step === 0) {
     ctx.fillRect(x + 2, y + 25, 8, 23);
     ctx.fillRect(x + 38, y + 32, 8, 23);
   } else {
@@ -202,6 +287,7 @@ function drawPlayer() {
   ctx.fillRect(x + 21, y + 24, 5, 32);
   ctx.fillRect(x + 12, y + 25, 24, 3);
   ctx.fillRect(x + 10, y + 53, 28, 3);
+
   ctx.fillRect(x + 12, y + 34, 6, 3);
   ctx.fillRect(x + 30, y + 34, 6, 3);
   ctx.fillRect(x + 12, y + 42, 6, 3);
@@ -237,51 +323,125 @@ function drawPlayer() {
   ctx.fillRect(x + 21, y - 3, 6, 3);
 }
 
+// OBSTACLES
 function drawObstacle(o) {
   ctx.fillStyle = "#8b4b27";
   ctx.fillRect(o.x, o.y, o.w, o.h);
+
   ctx.fillStyle = "#e9a34c";
   ctx.fillRect(o.x + 5, o.y + 5, o.w - 10, 7);
 }
 
+// COINS
 function drawCoin(c) {
+  var pulse = Math.sin(frame * 0.15) * 2;
+
+  ctx.shadowColor = "#ffd700";
+  ctx.shadowBlur = 15;
+
   ctx.fillStyle = "#ffc928";
   ctx.beginPath();
-  ctx.arc(c.x, c.y, 11, 0, Math.PI * 2);
+  ctx.arc(c.x, c.y, 11 + pulse, 0, Math.PI * 2);
   ctx.fill();
+
+  ctx.shadowBlur = 0;
+
   ctx.strokeStyle = "#bd7810";
   ctx.lineWidth = 3;
   ctx.stroke();
+
   ctx.fillStyle = "#fff2a0";
   ctx.fillRect(c.x - 2, c.y - 6, 4, 12);
 }
 
+// GOLDEN SPARKS
+function createSparks(x, y) {
+  var i;
+
+  for (i = 0; i < 12; i++) {
+    var angle = Math.random() * Math.PI * 2;
+    var power = 2 + Math.random() * 4;
+
+    sparks.push({
+      x: x,
+      y: y,
+      vx: Math.cos(angle) * power,
+      vy: Math.sin(angle) * power,
+      life: 25,
+      maxLife: 25,
+      size: 3 + Math.random() * 4
+    });
+  }
+}
+
+function updateSparks() {
+  var i;
+
+  for (i = sparks.length - 1; i >= 0; i--) {
+    var p = sparks[i];
+
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.08;
+    p.life--;
+
+    ctx.globalAlpha = p.life / p.maxLife;
+    ctx.fillStyle = "#ffd700";
+
+    ctx.shadowColor = "#ffb900";
+    ctx.shadowBlur = 12;
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+    if (p.life <= 0) {
+      sparks.splice(i, 1);
+    }
+  }
+
+  ctx.globalAlpha = 1;
+}
+
+// JUMP
 function jump() {
   if (gameOver) {
     resetGame();
     return;
   }
+
   if (!player.jumping) {
     player.vy = -13;
     player.jumping = true;
+    playSound("jump");
   }
 }
 
+// RESET
 function resetGame() {
   player.y = 260;
   player.vy = 0;
   player.jumping = false;
+
   obstacles = [];
   coins = [];
+  sparks = [];
+
   score = 0;
   money = 0;
   speed = 5;
   frame = 0;
+
   gameOver = false;
   running = true;
+
+  draw();
   loop();
 }
 
+// COLLISION
 function hit(a, b) {
   return a.x < b.x + b.w &&
          a.x + a.w > b.x &&
@@ -289,10 +449,12 @@ function hit(a, b) {
          a.y + a.h > b.y;
 }
 
+// UPDATE GAME
 function update() {
   frame++;
   score++;
 
+  // New obstacles
   if (frame % 95 === 0) {
     obstacles.push({
       x: 820,
@@ -302,6 +464,7 @@ function update() {
     });
   }
 
+  // New coins
   if (frame % 75 === 0) {
     coins.push({
       x: 820,
@@ -311,6 +474,7 @@ function update() {
     });
   }
 
+  // Gravity
   player.vy += 0.65;
   player.y += player.vy;
 
@@ -321,12 +485,15 @@ function update() {
   }
 
   var i;
+
+  // Obstacles
   for (i = obstacles.length - 1; i >= 0; i--) {
     obstacles[i].x -= speed;
 
     if (hit(player, obstacles[i])) {
       gameOver = true;
       running = false;
+      playSound("hit");
     }
 
     if (obstacles[i].x < -50) {
@@ -334,26 +501,35 @@ function update() {
     }
   }
 
+  // Coins
   for (i = coins.length - 1; i >= 0; i--) {
     coins[i].x -= speed;
 
     if (hit(player, coins[i])) {
       money++;
+
+      createSparks(coins[i].x, coins[i].y);
+      playSound("coin");
+
       coins.splice(i, 1);
+
     } else if (coins[i].x < -30) {
       coins.splice(i, 1);
     }
   }
 
+  // Difficulty
   if (frame % 500 === 0 && speed < 10) {
     speed += 0.5;
   }
 }
 
+// DRAW GAME
 function draw() {
   drawBackground();
 
   var i;
+
   for (i = 0; i < coins.length; i++) {
     drawCoin(coins[i]);
   }
@@ -364,6 +540,8 @@ function draw() {
 
   drawPlayer();
 
+  updateSparks();
+
   document.getElementById("scoreText").innerHTML =
     "UPAY: " + Math.floor(score / 10) +
     " | TIYIN: " + money;
@@ -371,19 +549,24 @@ function draw() {
   if (gameOver) {
     ctx.fillStyle = "rgba(0,0,0,0.65)";
     ctx.fillRect(0, 0, 800, 400);
+
     ctx.fillStyle = "#ffd34e";
     ctx.font = "bold 42px Arial";
     ctx.textAlign = "center";
     ctx.fillText("OYIN TAMAM!", 400, 180);
+
     ctx.font = "bold 23px Arial";
     ctx.fillStyle = "white";
     ctx.fillText("QAYTA BASLAW TUGMESIN BASIŃ", 400, 225);
+
     ctx.textAlign = "left";
   }
 }
 
+// GAME LOOP
 function loop() {
   if (!running) return;
+
   update();
   draw();
 
@@ -392,6 +575,7 @@ function loop() {
   }
 }
 
+// CONTROLS
 document.getElementById("jumpButton").onclick = jump;
 document.getElementById("restartButton").onclick = resetGame;
 
@@ -411,10 +595,11 @@ canvas.addEventListener("touchstart", function(e) {
   jump();
 }, false);
 
+// START
 running = true;
 draw();
 loop();
-</script>
 
+</script>
 </body>
 </html>
