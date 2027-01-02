@@ -145,42 +145,69 @@ function drawPlayer() {
   ctx.fillRect(x + 10, y + 52, 12, 15);
   ctx.fillRect(x + 27, y + 52, 12, 15);
 
-  // Boots
-  ctx.fillStyle = "#442b1e";
-  ctx.fillRect(x + 7, y + 64, 18, 6);
-  ctx.fillRect(x + 25, y + 64, 18, 6);
+  // Traditional boots
+  ctx.fillStyle = "#43251c";
+  ctx.fillRect(x + 5, y + 64, 21, 7);
+  ctx.fillRect(x + 24, y + 64, 21, 7);
+  ctx.fillStyle = "#e9bd55";
+  ctx.fillRect(x + 8, y + 65, 12, 2);
+  ctx.fillRect(x + 27, y + 65, 12, 2);
 
   // Arms
-  ctx.fillStyle = "#d99b68";
-  ctx.fillRect(x + 2, y + 27, 9, 25);
-  ctx.fillRect(x + 37, y + 27, 9, 25);
+  ctx.fillStyle = "#c9895d";
+  ctx.fillRect(x + 2, y + 28, 8, 23);
+  ctx.fillRect(x + 38, y + 28, 8, 23);
+
+  // Hands
+  ctx.fillStyle = "#e0a477";
+  ctx.fillRect(x + 1, y + 47, 10, 8);
+  ctx.fillRect(x + 37, y + 47, 10, 8);
 
   // Chapan
-  ctx.fillStyle = "#b92732";
-  ctx.fillRect(x + 8, y + 24, 32, 33);
+  ctx.fillStyle = "#a91f32";
+  ctx.fillRect(x + 8, y + 23, 32, 34);
 
-  ctx.fillStyle = "#f5c84b";
-  ctx.fillRect(x + 22, y + 25, 4, 30);
-  ctx.fillRect(x + 12, y + 35, 8, 3);
-  ctx.fillRect(x + 28, y + 35, 8, 3);
+  // Golden collar and borders
+  ctx.fillStyle = "#f4cf57";
+  ctx.fillRect(x + 21, y + 24, 5, 32);
+  ctx.fillRect(x + 12, y + 25, 24, 3);
+  ctx.fillRect(x + 10, y + 53, 28, 3);
 
-  // Face
-  ctx.fillStyle = "#d99b68";
-  ctx.fillRect(x + 13, y + 7, 23, 21);
+  // National ornaments
+  ctx.fillStyle = "#f4cf57";
+  ctx.fillRect(x + 12, y + 34, 6, 3);
+  ctx.fillRect(x + 30, y + 34, 6, 3);
+  ctx.fillRect(x + 12, y + 42, 6, 3);
+  ctx.fillRect(x + 30, y + 42, 6, 3);
 
-  ctx.fillStyle = "#202020";
-  ctx.fillRect(x + 18, y + 15, 3, 3);
+  // Neck and face
+  ctx.fillStyle = "#c9895d";
+  ctx.fillRect(x + 18, y + 20, 14, 8);
+  ctx.fillRect(x + 13, y + 7, 23, 20);
+
+  // Hair
+  ctx.fillStyle = "#29201c";
+  ctx.fillRect(x + 12, y + 8, 4, 14);
+  ctx.fillRect(x + 33, y + 8, 4, 14);
+
+  // Eyes
+  ctx.fillStyle = "#171717";
+  ctx.fillRect(x + 19, y + 15, 3, 3);
   ctx.fillRect(x + 29, y + 15, 3, 3);
 
-  ctx.fillStyle = "#6b3424";
-  ctx.fillRect(x + 21, y + 23, 9, 3);
+  // Smile
+  ctx.fillStyle = "#743a2b";
+  ctx.fillRect(x + 22, y + 22, 7, 2);
 
-  // Traditional hat
-  ctx.fillStyle = "#19734e";
-  ctx.fillRect(x + 10, y + 3, 29, 8);
-  ctx.fillRect(x + 15, y - 5, 19, 9);
-  ctx.fillStyle = "#f5d04c";
-  ctx.fillRect(x + 15, y + 5, 19, 3);
+  // Traditional Karakalpak headwear
+  ctx.fillStyle = "#176b4a";
+  ctx.fillRect(x + 9, y + 3, 30, 8);
+  ctx.fillRect(x + 14, y - 5, 20, 9);
+
+  // Hat ornaments
+  ctx.fillStyle = "#f4cf57";
+  ctx.fillRect(x + 14, y + 5, 20, 3);
+  ctx.fillRect(x + 21, y - 3, 6, 3);
 }
 
 function drawObstacle(o) {
