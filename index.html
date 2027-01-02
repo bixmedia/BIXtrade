@@ -179,102 +179,119 @@ function drawBuilding(x,y,w,h,color) {
 function drawPlayer() {
   var x = player.x;
   var y = player.y;
-  var run = Math.sin(frame*0.3)*8;
+  var run = Math.sin(frame * 0.3) * 8;
 
   // Shadow
-  ctx.fillStyle = "rgba(0,0,0,0.18)";
+  ctx.fillStyle = "rgba(0,0,0,0.2)";
   ctx.beginPath();
-  ctx.ellipse(x+24,398,29,7,0,0,Math.PI*2);
+  ctx.ellipse(x+24,398,35,7,0,0,Math.PI*2);
   ctx.fill();
 
-  // Legs
-  ctx.strokeStyle = "#263c57";
-  ctx.lineWidth = 8;
+  // Muscular legs
+  ctx.strokeStyle = "#d99a68";
+  ctx.lineWidth = 13;
   ctx.lineCap = "round";
 
   ctx.beginPath();
-  ctx.moveTo(x+18,y+56);
-  ctx.lineTo(x+15+run,y+72);
+  ctx.moveTo(x+17,y+53);
+  ctx.lineTo(x+13+run,y+70);
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.moveTo(x+31,y+56);
-  ctx.lineTo(x+33-run,y+72);
+  ctx.moveTo(x+32,y+53);
+  ctx.lineTo(x+35-run,y+70);
   ctx.stroke();
 
   // Shoes
   ctx.strokeStyle = "#33251e";
-  ctx.lineWidth = 7;
+  ctx.lineWidth = 8;
   ctx.beginPath();
-  ctx.moveTo(x+15+run,y+73);
-  ctx.lineTo(x+7+run,y+73);
-  ctx.moveTo(x+33-run,y+73);
-  ctx.lineTo(x+42-run,y+73);
+  ctx.moveTo(x+13+run,y+72);
+  ctx.lineTo(x+3+run,y+72);
+  ctx.moveTo(x+35-run,y+72);
+  ctx.lineTo(x+45-run,y+72);
   ctx.stroke();
 
-  // Body / chapan
-  ctx.fillStyle = "#b72d35";
+  // Muscular arms
+  ctx.strokeStyle = "#d99a68";
+  ctx.lineWidth = 13;
+
   ctx.beginPath();
-  ctx.moveTo(x+10,y+24);
-  ctx.lineTo(x+38,y+24);
-  ctx.lineTo(x+44,y+61);
-  ctx.lineTo(x+5,y+61);
+  ctx.moveTo(x+8,y+30);
+  ctx.lineTo(x-2,y+45+run);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(x+40,y+30);
+  ctx.lineTo(x+50,y+45-run);
+  ctx.stroke();
+
+  // Red chapan
+  ctx.fillStyle = "#b7202e";
+  ctx.beginPath();
+  ctx.moveTo(x+8,y+24);
+  ctx.lineTo(x+40,y+24);
+  ctx.lineTo(x+47,y+59);
+  ctx.lineTo(x+1,y+59);
   ctx.closePath();
   ctx.fill();
 
-  // Chapan decoration
-  ctx.strokeStyle = "#f5ce54";
+  // Golden ornaments
+  ctx.strokeStyle = "#ffda57";
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(x+24,y+25);
-  ctx.lineTo(x+24,y+59);
+  ctx.lineTo(x+24,y+58);
   ctx.stroke();
 
-  ctx.strokeStyle = "#ffe38a";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x+10,y+33,28,6);
+  ctx.strokeRect(x+9,y+34,30,7);
 
-  // Arms
-  ctx.strokeStyle = "#e9ae76";
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.moveTo(x+10,y+30);
-  ctx.lineTo(x+2,y+43+run);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(x+38,y+30);
-  ctx.lineTo(x+46,y+42-run);
-  ctx.stroke();
+  // Neck
+  ctx.fillStyle = "#d99a68";
+  ctx.fillRect(x+17,y+17,14,12);
 
   // Head
   ctx.fillStyle = "#d99a68";
   ctx.beginPath();
-  ctx.arc(x+24,y+14,15,0,Math.PI*2);
+  ctx.arc(x+24,y+12,16,0,Math.PI*2);
   ctx.fill();
 
-  // Hat
-  ctx.fillStyle = "#18724b";
+  // Green traditional hat
+  ctx.fillStyle = "#176b43";
   ctx.beginPath();
-  ctx.ellipse(x+24,y+4,18,9,0,Math.PI,Math.PI*2);
+  ctx.ellipse(x+24,y+2,19,10,0,Math.PI,Math.PI*2);
   ctx.fill();
-  ctx.fillRect(x+10,y+2,28,5);
+  ctx.fillRect(x+7,y+1,34,5);
 
-  ctx.fillStyle = "#f7d45c";
-  ctx.fillRect(x+20,y-3,8,4);
+  ctx.fillStyle = "#ffd94d";
+  ctx.fillRect(x+20,y-5,8,5);
 
-  // Face
-  ctx.fillStyle = "#252525";
+  // Eyes
+  ctx.fillStyle = "#171717";
   ctx.beginPath();
-  ctx.arc(x+19,y+13,2,0,Math.PI*2);
-  ctx.arc(x+29,y+13,2,0,Math.PI*2);
+  ctx.arc(x+18,y+11,2,0,Math.PI*2);
+  ctx.arc(x+30,y+11,2,0,Math.PI*2);
   ctx.fill();
 
-  ctx.strokeStyle = "#703e29";
-  ctx.lineWidth = 2;
+  // Thick black moustache
+  ctx.fillStyle = "#17110d";
   ctx.beginPath();
-  ctx.arc(x+24,y+17,5,0.2,Math.PI-0.2);
-  ctx.stroke();
+  ctx.ellipse(x+18,y+19,8,4,0.2,0,Math.PI*2);
+  ctx.ellipse(x+30,y+19,8,4,-0.2,0,Math.PI*2);
+  ctx.fill();
+
+  // Moustache tips
+  ctx.beginPath();
+  ctx.moveTo(x+12,y+18);
+  ctx.lineTo(x+7,y+16);
+  ctx.lineTo(x+14,y+22);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(x+36,y+18);
+  ctx.lineTo(x+41,y+16);
+  ctx.lineTo(x+34,y+22);
+  ctx.fill();
 }
 
 function drawCoin(c) {
