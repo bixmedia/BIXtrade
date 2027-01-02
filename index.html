@@ -163,10 +163,21 @@ if (player.jumping) {
   ctx.fillRect(x + 8, y + 65, 12, 2);
   ctx.fillRect(x + 27, y + 65, 12, 2);
 
-  // Arms
-  ctx.fillStyle = "#c9895d";
-  ctx.fillRect(x + 2, y + 28, 8, 23);
-  ctx.fillRect(x + 38, y + 28, 8, 23);
+
+// Animated arms
+var armStep = Math.floor(frame / 5) % 2;
+ctx.fillStyle = "#c9895d";
+
+if (player.jumping) {
+  ctx.fillRect(x + 2, y + 20, 8, 23);
+  ctx.fillRect(x + 38, y + 20, 8, 23);
+} else if (armStep === 0) {
+  ctx.fillRect(x + 2, y + 25, 8, 23);
+  ctx.fillRect(x + 38, y + 32, 8, 23);
+} else {
+  ctx.fillRect(x + 2, y + 32, 8, 23);
+  ctx.fillRect(x + 38, y + 25, 8, 23);
+}
 
   // Hands
   ctx.fillStyle = "#e0a477";
