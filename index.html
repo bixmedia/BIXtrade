@@ -1,273 +1,366 @@
+
 <!DOCTYPE html>
 <html lang="kaa">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ernazar — Qumlı jol</title>
+<title>ERNAZAR ALAKOZ</title>
 <style>
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; display: flex; align-items: center;
-    justify-content: center; background: linear-gradient(#b8e7ff, #fff0c2);
-    font-family: Arial, sans-serif; color: #17324d;
-  }
-  .game-wrap { width: min(96vw, 820px); text-align: center; }
-  h1 { margin: 8px 0; font-size: clamp(22px, 4vw, 34px); }
-  .hud { display: flex; justify-content: space-between; gap: 12px; margin: 8px 2px; font-weight: bold; }
-  canvas {
-    display: block; width: 100%; height: auto; background: #bcecff;
-    border: 4px solid #17324d; border-radius: 14px; touch-action: manipulation;
-  }
-  .controls { display: flex; justify-content: center; gap: 12px; margin-top: 12px; }
-  button {
-    border: 0; border-radius: 12px; padding: 13px 22px; font-size: 17px;
-    font-weight: bold; color: white; background: #1769aa; cursor: pointer;
-  }
-  button:active { transform: scale(.97); }
-  #restart { background: #16834a; }
-  .hint { margin: 9px 0; font-size: 14px; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #102b46;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+h1 {
+  margin: 12px 0 4px;
+  color: #ffd34e;
+  font-size: 27px;
+}
+p { margin: 5px; }
+#gameBox {
+  width: 96%;
+  max-width: 800px;
+  margin: 12px auto;
+}
+canvas {
+  width: 100%;
+  display: block;
+  background: #8bdcff;
+  border: 4px solid #f6c84b;
+  border-radius: 10px;
+  touch-action: none;
+}
+button {
+  margin: 8px;
+  padding: 13px 25px;
+  border: 0;
+  border-radius: 9px;
+  background: #f6c84b;
+  color: #17304b;
+  font-size: 18px;
+  font-weight: bold;
+}
+#info { color: #fff0a8; }
 </style>
 </head>
 <body>
-<div class="game-wrap">
-  <h1>ERNazar: QUMlı JOL</h1>
-  <div class="hud">
-    <span>Ұпай: <span id="score">0</span></span>
-    <span>Teńgeler: <span id="coins">0</span></span>
-  </div>
-  <canvas id="game" width="800" height="400" aria-label="Ernazar oyını"></canvas>
-  <div class="controls">
-    <button id="jump" type="button">SEKIRIW ↑</button>
-    <button id="restart" type="button">QAYTA BASLAW</button>
-  </div>
-  <p class="hint">Kompyuter: SPACE / ↑. Planshet: SEKIRIW túymesin basıń.</p>
+
+<h1>ERNAZAR ALAKOZ</h1>
+<p id="info">NUKUS QALASINDAǴI SAYAXAT</p>
+
+<div id="gameBox">
+<canvas id="game" width="800" height="400"></canvas>
 </div>
+
+<p id="scoreText">UPAY: 0 | TIYIN: 0</p>
+<button id="jumpButton">SEKIRIW</button>
+<button id="restartButton">QAYTA BASLAW</button>
+<p>SPACE yamasa ekranǵa basıń!</p>
+
 <script>
-(() => {
-  "use strict";
-  const canvas = document.getElementById("game");
-  const ctx = canvas.getContext("2d");
-  const scoreEl = document.getElementById("score");
-  const coinsEl = document.getElementById("coins");
-  const jumpButton = document.getElementById("jump");
-  const restartButton = document.getElementById("restart");
+var canvas = document.getElementById("game");
+var ctx = canvas.getContext("2d");
 
-  const groundY = 330;
-  let player, obstacles, money, score, coins, speed, frame, gameOver, animationId;
+var ground = 330;
+var player = {
+  x: 90,
+  y: 260,
+  w: 48,
+  h: 70,
+  vy: 0,
+  jumping: false
+};
 
-  function reset() {
-    if (animationId) cancelAnimationFrame(animationId);
-    player = { x: 90, y: groundY - 54, w: 38, h: 54, vy: 0, grounded: true };
-    obstacles = [];
-    money = [];
-    score = 0;
-    coins = 0;
-    speed = 5;
-    frame = 0;
-    gameOver = false;
-    scoreEl.textContent = "0";
-    coinsEl.textContent = "0";
-    loop();
+var obstacles = [];
+var coins = [];
+var score = 0;
+var money = 0;
+var speed = 5;
+var frame = 0;
+var gameOver = false;
+var running = false;
+
+function drawBackground() {
+  var sky = ctx.createLinearGradient(0, 0, 0, 400);
+  sky.addColorStop(0, "#58bce9");
+  sky.addColorStop(1, "#d8f4ff");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 800, 400);
+
+  ctx.fillStyle = "#ffe36a";
+  ctx.beginPath();
+  ctx.arc(690, 65, 38, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Nukus buildings
+  ctx.fillStyle = "#e7b87d";
+  ctx.fillRect(420, 180, 110, 150);
+  ctx.fillStyle = "#d58b57";
+  ctx.fillRect(540, 205, 90, 125);
+  ctx.fillStyle = "#f1d09a";
+  ctx.fillRect(640, 165, 110, 165);
+
+  ctx.fillStyle = "#79533c";
+  var i;
+  for (i = 0; i < 4; i++) {
+    ctx.fillRect(435 + i * 23, 200, 12, 20);
+    ctx.fillRect(555 + i * 18, 225, 10, 18);
+    ctx.fillRect(655 + i * 23, 185, 12, 20);
   }
 
-  function jump() {
-    if (gameOver) { reset(); return; }
-    if (player.grounded) {
-      player.vy = -13;
-      player.grounded = false;
-    }
+  // Ground
+  ctx.fillStyle = "#d5a45c";
+  ctx.fillRect(0, ground, 800, 70);
+  ctx.fillStyle = "#5b8c46";
+  ctx.fillRect(0, ground, 800, 9);
+
+  // Road
+  ctx.fillStyle = "#555b61";
+  ctx.fillRect(0, 350, 800, 50);
+  ctx.fillStyle = "#fff3c4";
+  for (i = 0; i < 8; i++) {
+    ctx.fillRect(i * 120 + 10, 372, 55, 5);
   }
 
-  function drawBackground() {
-    const sky = ctx.createLinearGradient(0, 0, 0, 400);
-    sky.addColorStop(0, "#8ed8ff");
-    sky.addColorStop(1, "#fff0bd");
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, 800, 400);
-
-    // Sun and distant hills
-    ctx.fillStyle = "#ffd34e";
-    ctx.beginPath(); ctx.arc(690, 75, 34, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#8acb83";
-    ctx.beginPath(); ctx.moveTo(0, 290); ctx.quadraticCurveTo(150, 190, 310, 290);
-    ctx.quadraticCurveTo(470, 205, 620, 290); ctx.quadraticCurveTo(720, 230, 800, 280);
-    ctx.lineTo(800, 400); ctx.lineTo(0, 400); ctx.fill();
-
-    ctx.fillStyle = "#d6a45b";
-    ctx.fillRect(0, groundY, 800, 70);
-    ctx.fillStyle = "#a87536";
-    for (let x = 0; x < 800; x += 34) {
-      ctx.fillRect((x - (frame * speed * 0.5) % 34 + 34) % 800, groundY + 17, 13, 4);
-    }
-    ctx.fillStyle = "#39864b";
-    ctx.fillRect(0, groundY - 5, 800, 7);
-  }
+  // Sign
+  ctx.fillStyle = "#167b50";
+  ctx.fillRect(20, 105, 145, 48);
+  ctx.strokeStyle = "#ffe17b";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(20, 105, 145, 48);
+  ctx.fillStyle = "white";
+  ctx.font = "bold 23px Arial";
+  ctx.fillText("NUKUS", 48, 137);
+}
 
 function drawPlayer() {
   var x = player.x;
   var y = player.y;
-  var t = frame || 0;
 
   // Legs
-  ctx.fillStyle = "#263b59";
-  ctx.fillRect(x+8, y+48, 12, 22);
-  ctx.fillRect(x+27, y+48, 12, 22);
+  ctx.fillStyle = "#263b57";
+  ctx.fillRect(x + 10, y + 52, 12, 15);
+  ctx.fillRect(x + 27, y + 52, 12, 15);
 
   // Boots
-  ctx.fillStyle = "#49301f";
-  ctx.fillRect(x+5, y+65, 18, 7);
-  ctx.fillRect(x+25, y+65, 18, 7);
+  ctx.fillStyle = "#442b1e";
+  ctx.fillRect(x + 7, y + 64, 18, 6);
+  ctx.fillRect(x + 25, y + 64, 18, 6);
 
   // Arms
-  ctx.fillStyle = "#d99a68";
-  ctx.fillRect(x-3, y+27, 8, 23);
-  ctx.fillRect(x+40, y+27, 8, 23);
+  ctx.fillStyle = "#d99b68";
+  ctx.fillRect(x + 2, y + 27, 9, 25);
+  ctx.fillRect(x + 37, y + 27, 9, 25);
 
   // Chapan
-  ctx.fillStyle = "#a92732";
-  ctx.fillRect(x+4, y+20, 38, 36);
+  ctx.fillStyle = "#b92732";
+  ctx.fillRect(x + 8, y + 24, 32, 33);
 
-  // Golden national ornaments
-  ctx.strokeStyle = "#ffd34e";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x+6, y+22, 34, 32);
-  ctx.beginPath();
-  ctx.moveTo(x+23, y+22);
-  ctx.lineTo(x+23, y+54);
-  ctx.stroke();
+  ctx.fillStyle = "#f5c84b";
+  ctx.fillRect(x + 22, y + 25, 4, 30);
+  ctx.fillRect(x + 12, y + 35, 8, 3);
+  ctx.fillRect(x + 28, y + 35, 8, 3);
 
-  for (var i=0; i<3; i++) {
-    ctx.fillStyle = "#ffd34e";
-    ctx.fillRect(x+10+i*10, y+29, 5, 4);
-    ctx.fillRect(x+10+i*10, y+43, 5, 4);
-  }
+  // Face
+  ctx.fillStyle = "#d99b68";
+  ctx.fillRect(x + 13, y + 7, 23, 21);
 
-  // Neck and face
-  ctx.fillStyle = "#d99a68";
-  ctx.fillRect(x+16, y+15, 14, 10);
-  ctx.beginPath();
-  ctx.arc(x+23, y+12, 16, 0, Math.PI*2);
-  ctx.fill();
+  ctx.fillStyle = "#202020";
+  ctx.fillRect(x + 18, y + 15, 3, 3);
+  ctx.fillRect(x + 29, y + 15, 3, 3);
 
-  // Hair
-  ctx.fillStyle = "#29201b";
-  ctx.fillRect(x+9, y+1, 28, 7);
+  ctx.fillStyle = "#6b3424";
+  ctx.fillRect(x + 21, y + 23, 9, 3);
 
-  // Traditional headwear
-  ctx.fillStyle = "#245b42";
-  ctx.fillRect(x+5, y-8, 36, 10);
-  ctx.fillRect(x+12, y-17, 22, 11);
-
-  ctx.strokeStyle = "#ffd34e";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x+12, y-17, 22, 11);
-
-  // Eyes
-  ctx.fillStyle = "#211a15";
-  ctx.fillRect(x+16, y+10, 3, 3);
-  ctx.fillRect(x+28, y+10, 3, 3);
-
-  // Smile
-  ctx.strokeStyle = "#6b3025";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(x+23, y+15, 5, 0.2, Math.PI-0.2);
-  ctx.stroke();
+  // Traditional hat
+  ctx.fillStyle = "#19734e";
+  ctx.fillRect(x + 10, y + 3, 29, 8);
+  ctx.fillRect(x + 15, y - 5, 19, 9);
+  ctx.fillStyle = "#f5d04c";
+  ctx.fillRect(x + 15, y + 5, 19, 3);
 }
 
-  function drawObstacle(o) {
-    ctx.fillStyle = "#9b4e27";
-    ctx.fillRect(o.x, o.y, o.w, o.h);
-    ctx.fillStyle = "#c77b3d";
-    ctx.fillRect(o.x + 5, o.y + 5, o.w - 10, 7);
+function drawObstacle(o) {
+  ctx.fillStyle = "#8b4b27";
+  ctx.fillRect(o.x, o.y, o.w, o.h);
+  ctx.fillStyle = "#e9a34c";
+  ctx.fillRect(o.x + 5, o.y + 5, o.w - 10, 7);
+}
+
+function drawCoin(c) {
+  ctx.fillStyle = "#ffc928";
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#bd7810";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = "#fff2a0";
+  ctx.fillRect(c.x - 2, c.y - 6, 4, 12);
+}
+
+function jump() {
+  if (gameOver) {
+    resetGame();
+    return;
+  }
+  if (!player.jumping) {
+    player.vy = -13;
+    player.jumping = true;
+  }
+}
+
+function resetGame() {
+  player.y = 260;
+  player.vy = 0;
+  player.jumping = false;
+  obstacles = [];
+  coins = [];
+  score = 0;
+  money = 0;
+  speed = 5;
+  frame = 0;
+  gameOver = false;
+  running = true;
+  loop();
+}
+
+function hit(a, b) {
+  return a.x < b.x + b.w &&
+         a.x + a.w > b.x &&
+         a.y < b.y + b.h &&
+         a.y + a.h > b.y;
+}
+
+function update() {
+  frame++;
+  score++;
+
+  if (frame % 95 === 0) {
+    obstacles.push({
+      x: 820,
+      y: 298,
+      w: 34,
+      h: 32
+    });
   }
 
-  function drawCoin(c) {
-    ctx.fillStyle = "#ffcf24";
-    ctx.beginPath(); ctx.arc(c.x, c.y, 11, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#bd7810"; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = "#9b6500"; ctx.font = "bold 13px Arial";
-    ctx.textAlign = "center"; ctx.fillText("$", c.x, c.y + 5); ctx.textAlign = "left";
+  if (frame % 75 === 0) {
+    coins.push({
+      x: 820,
+      y: 245 - Math.floor(Math.random() * 45),
+      w: 22,
+      h: 22
+    });
   }
 
-  function hit(a, b) {
-    return a.x < b.x + b.w && a.x + a.w > b.x &&
-           a.y < b.y + b.h && a.y + a.h > b.y;
+  player.vy += 0.65;
+  player.y += player.vy;
+
+  if (player.y > 260) {
+    player.y = 260;
+    player.vy = 0;
+    player.jumping = false;
   }
 
-  function endScreen() {
-    ctx.fillStyle = "rgba(23,43,72,.88)";
-    ctx.fillRect(150, 125, 500, 145);
-    ctx.fillStyle = "white";
+  var i;
+  for (i = obstacles.length - 1; i >= 0; i--) {
+    obstacles[i].x -= speed;
+
+    if (hit(player, obstacles[i])) {
+      gameOver = true;
+      running = false;
+    }
+
+    if (obstacles[i].x < -50) {
+      obstacles.splice(i, 1);
+    }
+  }
+
+  for (i = coins.length - 1; i >= 0; i--) {
+    coins[i].x -= speed;
+
+    if (hit(player, coins[i])) {
+      money++;
+      coins.splice(i, 1);
+    } else if (coins[i].x < -30) {
+      coins.splice(i, 1);
+    }
+  }
+
+  if (frame % 500 === 0 && speed < 10) {
+    speed += 0.5;
+  }
+}
+
+function draw() {
+  drawBackground();
+
+  var i;
+  for (i = 0; i < coins.length; i++) {
+    drawCoin(coins[i]);
+  }
+
+  for (i = 0; i < obstacles.length; i++) {
+    drawObstacle(obstacles[i]);
+  }
+
+  drawPlayer();
+
+  document.getElementById("scoreText").innerHTML =
+    "UPAY: " + Math.floor(score / 10) +
+    " | TIYIN: " + money;
+
+  if (gameOver) {
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(0, 0, 800, 400);
+    ctx.fillStyle = "#ffd34e";
+    ctx.font = "bold 42px Arial";
     ctx.textAlign = "center";
-    ctx.font = "bold 36px Arial";
     ctx.fillText("OYIN TAMAM!", 400, 180);
-    ctx.font = "21px Arial";
-    ctx.fillText("QAYTA BASLAW túymesin basıń", 400, 222);
+    ctx.font = "bold 23px Arial";
+    ctx.fillStyle = "white";
+    ctx.fillText("QAYTA BASLAW TUGMESIN BASIŃ", 400, 225);
     ctx.textAlign = "left";
   }
+}
 
-  function loop() {
-    frame++;
-    drawBackground();
+function loop() {
+  if (!running) return;
+  update();
+  draw();
 
-    if (!gameOver) {
-      player.y += player.vy;
-      player.vy += 0.7;
-      if (player.y >= groundY - player.h) {
-        player.y = groundY - player.h;
-        player.vy = 0;
-        player.grounded = true;
-      }
-
-      if (frame % 88 === 0) obstacles.push({ x: 820, y: groundY - 42, w: 35, h: 42 });
-      if (frame % 115 === 0) money.push({ x: 820, y: groundY - 75 - Math.random() * 65, r: 11 });
-
-      for (let i = obstacles.length - 1; i >= 0; i--) {
-        const o = obstacles[i];
-        o.x -= speed;
-        drawObstacle(o);
-        if (hit(player, o)) gameOver = true;
-        if (o.x < -50) obstacles.splice(i, 1);
-      }
-
-      for (let i = money.length - 1; i >= 0; i--) {
-        const c = money[i];
-        c.x -= speed;
-        drawCoin(c);
-        const dx = player.x + player.w / 2 - c.x;
-        const dy = player.y + player.h / 2 - c.y;
-        if (Math.hypot(dx, dy) < 30) {
-          coins++;
-          money.splice(i, 1);
-          coinsEl.textContent = String(coins);
-        } else if (c.x < -20) {
-          money.splice(i, 1);
-        }
-      }
-
-      score++;
-      if (score % 10 === 0) speed = Math.min(speed + 0.012, 11);
-      scoreEl.textContent = String(Math.floor(score / 10));
-    }
-
-    drawPlayer();
-    if (gameOver) endScreen();
-    animationId = requestAnimationFrame(loop);
+  if (running) {
+    requestAnimationFrame(loop);
   }
+}
 
-  document.addEventListener("keydown", (event) => {
-    if (event.code === "Space" || event.code === "ArrowUp") {
-      event.preventDefault();
-      jump();
-    }
-  });
-  jumpButton.addEventListener("pointerdown", jump);
-  restartButton.addEventListener("click", reset);
-  canvas.addEventListener("pointerdown", jump);
+document.getElementById("jumpButton").onclick = jump;
+document.getElementById("restartButton").onclick = resetGame;
 
-  reset();
-})();
+document.addEventListener("keydown", function(e) {
+  if (e.keyCode === 32 || e.keyCode === 38) {
+    e.preventDefault();
+    jump();
+  }
+});
+
+canvas.addEventListener("mousedown", function() {
+  jump();
+});
+
+canvas.addEventListener("touchstart", function(e) {
+  e.preventDefault();
+  jump();
+}, false);
+
+running = true;
+draw();
+loop();
 </script>
+
 </body>
 </html>
