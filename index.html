@@ -103,23 +103,77 @@
     ctx.fillRect(0, groundY - 5, 800, 7);
   }
 
-  function drawPlayer() {
-    // Ernazar, a simple colorful cartoon runner
-    ctx.fillStyle = "#2457a6";
-    ctx.fillRect(player.x + 5, player.y + 24, 29, 28);
-    ctx.fillStyle = "#f1b887";
-    ctx.beginPath(); ctx.arc(player.x + 20, player.y + 13, 14, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#25334a";
-    ctx.fillRect(player.x + 7, player.y + 1, 27, 8);
-    ctx.fillRect(player.x + 8, player.y + 6, 7, 8);
-    ctx.fillStyle = "#172b48";
-    ctx.fillRect(player.x + 24, player.y + 11, 3, 3);
-    ctx.fillStyle = "#f1b887";
-    ctx.fillRect(player.x + 30, player.y + 29, 9, 7);
-    ctx.fillStyle = "#26364b";
-    ctx.fillRect(player.x + 7, player.y + 49, 10, 5);
-    ctx.fillRect(player.x + 25, player.y + 49, 10, 5);
+function drawPlayer() {
+  var x = player.x;
+  var y = player.y;
+  var t = frame || 0;
+
+  // Legs
+  ctx.fillStyle = "#263b59";
+  ctx.fillRect(x+8, y+48, 12, 22);
+  ctx.fillRect(x+27, y+48, 12, 22);
+
+  // Boots
+  ctx.fillStyle = "#49301f";
+  ctx.fillRect(x+5, y+65, 18, 7);
+  ctx.fillRect(x+25, y+65, 18, 7);
+
+  // Arms
+  ctx.fillStyle = "#d99a68";
+  ctx.fillRect(x-3, y+27, 8, 23);
+  ctx.fillRect(x+40, y+27, 8, 23);
+
+  // Chapan
+  ctx.fillStyle = "#a92732";
+  ctx.fillRect(x+4, y+20, 38, 36);
+
+  // Golden national ornaments
+  ctx.strokeStyle = "#ffd34e";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x+6, y+22, 34, 32);
+  ctx.beginPath();
+  ctx.moveTo(x+23, y+22);
+  ctx.lineTo(x+23, y+54);
+  ctx.stroke();
+
+  for (var i=0; i<3; i++) {
+    ctx.fillStyle = "#ffd34e";
+    ctx.fillRect(x+10+i*10, y+29, 5, 4);
+    ctx.fillRect(x+10+i*10, y+43, 5, 4);
   }
+
+  // Neck and face
+  ctx.fillStyle = "#d99a68";
+  ctx.fillRect(x+16, y+15, 14, 10);
+  ctx.beginPath();
+  ctx.arc(x+23, y+12, 16, 0, Math.PI*2);
+  ctx.fill();
+
+  // Hair
+  ctx.fillStyle = "#29201b";
+  ctx.fillRect(x+9, y+1, 28, 7);
+
+  // Traditional headwear
+  ctx.fillStyle = "#245b42";
+  ctx.fillRect(x+5, y-8, 36, 10);
+  ctx.fillRect(x+12, y-17, 22, 11);
+
+  ctx.strokeStyle = "#ffd34e";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x+12, y-17, 22, 11);
+
+  // Eyes
+  ctx.fillStyle = "#211a15";
+  ctx.fillRect(x+16, y+10, 3, 3);
+  ctx.fillRect(x+28, y+10, 3, 3);
+
+  // Smile
+  ctx.strokeStyle = "#6b3025";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x+23, y+15, 5, 0.2, Math.PI-0.2);
+  ctx.stroke();
+}
 
   function drawObstacle(o) {
     ctx.fillStyle = "#9b4e27";
