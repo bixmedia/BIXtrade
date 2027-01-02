@@ -140,11 +140,21 @@ function drawPlayer() {
   var x = player.x;
   var y = player.y;
 
-  // Legs
-  ctx.fillStyle = "#263b57";
+  // Animated running legs
+var runStep = Math.floor(frame / 5) % 2;
+
+ctx.fillStyle = "#263b57";
+
+if (player.jumping) {
   ctx.fillRect(x + 10, y + 52, 12, 15);
   ctx.fillRect(x + 27, y + 52, 12, 15);
-
+} else if (runStep === 0) {
+  ctx.fillRect(x + 8, y + 52, 12, 15);
+  ctx.fillRect(x + 29, y + 48, 12, 19);
+} else {
+  ctx.fillRect(x + 8, y + 48, 12, 19);
+  ctx.fillRect(x + 29, y + 52, 12, 15);
+}
   // Traditional boots
   ctx.fillStyle = "#43251c";
   ctx.fillRect(x + 5, y + 64, 21, 7);
