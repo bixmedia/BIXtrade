@@ -231,6 +231,15 @@ if (player.jumping) {
   ctx.fillRect(x + 21, y - 3, 6, 3);
 }
 
+// Landing dust effect
+if (!player.jumping && frame % 8 < 4) {
+  ctx.fillStyle = "rgba(255,255,255,0.65)";
+  ctx.beginPath();
+  ctx.arc(x + 3, y + 67, 5, 0, Math.PI * 2);
+  ctx.arc(x + 45, y + 67, 5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function drawObstacle(o) {
   ctx.fillStyle = "#8b4b27";
   ctx.fillRect(o.x, o.y, o.w, o.h);
